@@ -11,6 +11,6 @@
 //  Until you fill these in, the app runs in local-only mode.
 // ============================================================
 window.STENA_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT-ref.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-PUBLIC-KEY"
+  SUPABASE_URL: "https://kopaecgxorzawriwwcfz.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_iefpeZJIhx6xBqdl-pHbHg_iRuyFwKg"
 };
