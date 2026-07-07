@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#003D7D" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Stena Lanes" />
+<title>Stena Line — Lane Board</title>
+<style>
+  :root{
+    --navy:#003D7D;
+    --navy-dark:#012a56;
+    --red:#E30613;
+    --free:#1DB954;
+    --free-dark:#0f8a3c;
+    --almost:#F5A623;
+    --almost-dark:#c47f10;
+    --busy:#E23B3B;
+    --busy-dark:#b62727;
+    --bg:#eef1f5;
+    --card:#ffffff;
+    --ink:#0e1726;
+    --muted:#657089;
+    --line:#dde3ec;
+    --shadow:0 1px 3px rgba(10,25,60,.10),0 6px 18px rgba(10,25,60,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  /* ---------- Header ---------- */
+  header{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(180deg,var(--navy),var(--navy-dark));
+    color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));
+    display:flex;align-items:center;gap:10px;
+    box-shadow:0 2px 10px rgba(0,0,0,.22);
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .brand img{height:34px;width:auto;background:#fff;border-radius:8px;padding:4px 7px;flex:none}
+  .brand .titles{min-width:0;line-height:1.15}
+  .brand .t1{font-weight:800;font-size:15px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand .t2{font-size:11px;color:#b9cbe6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hbtns{display:flex;align-items:center;gap:6px;flex:none}
+  .iconbtn{
+    position:relative;width:40px;height:40px;border:none;border-radius:11px;
+    background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer;
+    transition:background .15s,transform .1s;
+  }
+  .iconbtn:active{transform:scale(.92)}
+  .iconbtn svg{width:20px;height:20px}
+  .iconbtn .badge{
+    position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;
+    background:var(--red);border-radius:10px;font-size:11px;font-weight:800;
+    display:grid;place-items:center;border:2px solid var(--navy-dark);
+  }
+  .sync-dot{width:9px;height:9px;border-radius:50%;background:var(--free);box-shadow:0 0 0 0 rgba(29,185,84,.6);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,185,84,.55)}70%{box-shadow:0 0 0 7px rgba(29,185,84,0)}100%{box-shadow:0 0 0 0 rgba(29,185,84,0)}}
+
+  /* ---------- Summary strip ---------- */
+  .summary{
+    display:flex;gap:8px;padding:8px 12px 2px;
+  }
+  .stat{
+    flex:1;background:var(--card);border-radius:12px;padding:6px 6px;text-align:center;
+    box-shadow:var(--shadow);border:1px solid var(--line);
+  }
+  .stat b{display:block;font-size:20px;line-height:1;font-weight:800}
+  .stat span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+  .stat.free b{color:var(--free-dark)}
+  .stat.almost b{color:var(--almost-dark)}
+  .stat.busy b{color:var(--busy-dark)}
+
+  /* ---------- Groups ---------- */
+  main{padding:4px 12px 20px;max-width:760px;margin:0 auto}
+  .group{margin-top:8px}
+  .ghead{display:flex;align-items:center;gap:7px;margin:0 2px 5px}
+  .ghead .gi{width:22px;height:22px;border-radius:7px;background:var(--navy);color:#fff;display:grid;place-items:center;flex:none}
+  .ghead .gi svg{width:14px;height:14px}
+  .ghead .gname{font-weight:800;font-size:12.5px;letter-spacing:.2px}
+  .ghead .gsub{font-size:10px;color:var(--muted);font-weight:600}
+  .ghead .gcount{margin-left:auto;font-size:10px;color:var(--muted);font-weight:700;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 8px}
+
+  .lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:7px}
+  .lane{
+    position:relative;border-radius:12px;padding:7px 6px;cursor:pointer;
+    border:1.5px solid transparent;color:#fff;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    box-shadow:var(--shadow);transition:transform .08s,box-shadow .15s;user-select:none;
+    min-height:66px;justify-content:center;
+  }
+  .lane:active{transform:scale(.95)}
+  .lane .lnum{font-size:23px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+  .lane .licon{position:absolute;top:6px;left:7px;opacity:.85}
+  .lane .licon svg{width:14px;height:14px}
+  .lane .light{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+  .lane .lstat{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;opacity:.95}
+  .lane .lmeta{font-size:8px;opacity:.8;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .lane.free{background:linear-gradient(160deg,var(--free),var(--free-dark))}
+  .lane.almost{background:linear-gradient(160deg,var(--almost),var(--almost-dark))}
+  .lane.busy{background:linear-gradient(160deg,var(--busy),var(--busy-dark))}
+  .lane.free .light{background:#eafff0;animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.45}}
+  .lane.flash{animation:flash .5s}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:var(--shadow)}}
+
+  /* ---------- Toasts ---------- */
+  #toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 62px);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 12px}
+  .toast{
+    pointer-events:auto;width:100%;max-width:440px;background:#fff;border-radius:14px;
+    box-shadow:0 8px 30px rgba(10,25,60,.25);border:1px solid var(--line);
+    display:flex;align-items:center;gap:11px;padding:11px 12px;
+    animation:slidein .28s cubic-bezier(.2,.9,.3,1.3);
+    border-left:5px solid var(--muted);
+  }
+  .toast.free{border-left-color:var(--free)}
+  .toast.almost{border-left-color:var(--almost)}
+  .toast.busy{border-left-color:var(--busy)}
+  .toast.leave{animation:slideout .25s forwards}
+  @keyframes slidein{from{transform:translateY(-16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes slideout{to{transform:translateY(-16px);opacity:0}}
+  .toast .tico{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff}
+  .toast.free .tico{background:var(--free)}
+  .toast.almost .tico{background:var(--almost)}
+  .toast.busy .tico{background:var(--busy)}
+  .toast .tbody{flex:1;min-width:0;line-height:1.25}
+  .toast .tt{font-weight:800;font-size:13.5px}
+  .toast .ts{font-size:11.5px;color:var(--muted);font-weight:600}
+  .toast .tundo{flex:none;border:1px solid var(--line);background:#f6f8fb;border-radius:9px;font-weight:800;font-size:12px;padding:7px 11px;cursor:pointer;color:var(--navy)}
+  .toast .tundo:active{transform:scale(.94)}
+
+  /* ---------- Notification panel ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(6,15,35,.35);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
+  .overlay.open{opacity:1;pointer-events:auto}
+  .panel{
+    position:fixed;top:0;right:0;bottom:0;width:min(340px,86vw);background:var(--bg);z-index:80;
+    transform:translateX(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+    display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.25);
+    padding-top:env(safe-area-inset-top);
+  }
+  .panel.open{transform:translateX(0)}
+  .phead{background:var(--navy);color:#fff;padding:14px 14px;display:flex;align-items:center;gap:10px}
+  .phead .pt{font-weight:800;font-size:15px;flex:1}
+  .phead button{background:rgba(255,255,255,.14);border:none;color:#fff;width:34px;height:34px;border-radius:9px;cursor:pointer;display:grid;place-items:center}
+  .plist{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .nrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 11px;display:flex;gap:10px;align-items:flex-start;box-shadow:var(--shadow);border-left:4px solid var(--muted)}
+  .nrow.free{border-left-color:var(--free)}
+  .nrow.almost{border-left-color:var(--almost)}
+  .nrow.busy{border-left-color:var(--busy)}
+  .nrow .nico{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;color:#fff}
+  .nrow.free .nico{background:var(--free)}
+  .nrow.almost .nico{background:var(--almost)}
+  .nrow.busy .nico{background:var(--busy)}
+  .nrow .nb{flex:1;min-width:0;line-height:1.3}
+  .nrow .nt{font-weight:700;font-size:13px}
+  .nrow .ns{font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
+  .pempty{text-align:center;color:var(--muted);font-size:13px;padding:40px 20px;font-weight:600}
+  .pclear{margin:8px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px;font-weight:800;color:var(--navy);cursor:pointer}
+
+  /* ---------- Menu sheet ---------- */
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:80;background:var(--card);
+    border-radius:20px 20px 0 0;transform:translateY(110%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+    padding:8px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);
+  }
+  .sheet.open{transform:translateY(0)}
+  .sheet .grip{width:38px;height:4px;border-radius:3px;background:var(--line);margin:6px auto 12px}
+  .sheet h3{margin:0 4px 10px;font-size:14px}
+  .mrow{display:flex;align-items:center;gap:12px;padding:13px 8px;border-top:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14px}
+  .mrow svg{width:20px;height:20px;color:var(--navy);flex:none}
+  .mrow .mv{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700}
+  .mrow.danger{color:var(--busy-dark)}
+  .mrow.danger svg{color:var(--busy-dark)}
+  .name-badge{background:#eef3fb;color:var(--navy);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:800}
+
+  .hint{text-align:center;color:var(--muted);font-size:11px;margin:16px 0 4px;font-weight:600}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="StenaLine_Logo.png" alt="Stena Line" />
+      <div class="titles">
+        <div class="t1">Lane Board</div>
+        <div class="t2" id="deviceLabel">Marshal</div>
+      </div>
+    </div>
+    <div class="hbtns">
+      <span class="sync-dot" id="syncDot" title="Live"></span>
+      <button class="iconbtn" id="bellBtn" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="badge" id="bellBadge" style="display:none">0</span>
+      </button>
+      <button class="iconbtn" id="menuBtn" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="summary">
+    <div class="stat free"><b id="cFree">0</b><span>Free</span></div>
+    <div class="stat almost"><b id="cAlmost">0</b><span>Almost</span></div>
+    <div class="stat busy"><b id="cBusy">0</b><span>Busy</span></div>
+  </div>
+
+  <main id="board"></main>
+  <div class="hint">Tap a lane to change its status · everyone sees it live</div>
+
+  <div id="toasts"></div>
+
+  <!-- Notifications panel -->
+  <div class="overlay" id="overlay"></div>
+  <aside class="panel" id="panel">
+    <div class="phead">
+      <div class="pt">Notifications</div>
+      <button id="panelClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="plist" id="plist"></div>
+    <button class="pclear" id="clearNotif">Clear all</button>
+  </aside>
+
+  <!-- Menu sheet -->
+  <aside class="sheet" id="sheet">
+    <div class="grip"></div>
+    <h3>Settings</h3>
+    <div class="mrow" id="mRename">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
+      Rename this device <span class="mv name-badge" id="mNameVal">Marshal</span>
+    </div>
+    <div class="mrow" id="mSound">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="soundIcon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      Sound <span class="mv" id="mSoundVal">On</span>
+    </div>
+    <div class="mrow" id="mAllFree">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Set all lanes to Free
+    </div>
+    <div class="mrow danger" id="mAllBusy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      Set all lanes to Busy
+    </div>
+  </aside>
+
+<!-- Supabase realtime client (loads when online; app falls back to local mode if absent) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Your project keys — edit config.js after creating the Supabase project -->
+<script src="config.js"></script>
+<script>
+/* ================= ICONS ================= */
+const ICONS = {
+  lift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2"/><path d="M19 13v-2a1 1 0 0 0-1-1h-3l-1.9-2.5A2 2 0 0 0 11.5 7H10a2 2 0 0 0-2 2v7"/><circle cx="10.5" cy="18.5" r="4"/><path d="M14.5 18.5H18l1.5 3"/></svg>',
+  bus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1h-1"/><path d="M4 15V6"/><path d="M4 15a1 1 0 0 0 1 1h1"/><path d="M8 16h8"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/><path d="M4 10h16"/></svg>',
+  crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 4 4 6-8 6 8 4-4v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/><path d="M3 20h18"/></svg>',
+  car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l1.5-4.5A2 2 0 0 1 8.4 6h7.2a2 2 0 0 1 1.9 1.5L19 12"/><path d="M3 12h18v4a1 1 0 0 1-1 1h-1"/><path d="M5 17H4a1 1 0 0 1-1-1v-4"/><path d="M8 17h8"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>',
+  van:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a1 1 0 0 1 1-1h9v11H3Z"/><path d="M13 9h4.5l3 3.5V17h-7.5"/><path d="M3 17h1"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+};
+
+/* ================= CONFIG ================= */
+const GROUPS = [
+  {key:'lift',   name:'Lift / Motorbikes', sub:'Accessible & 2-wheelers', icon:'lift', lanes:[1]},
+  {key:'bus',    name:'Buses',             sub:'Coaches',                 icon:'bus',  lanes:[2]},
+  {key:'prem',   name:'Premium',           sub:'Priority guests',         icon:'crown',lanes:[3,4,5,6]},
+  {key:'normal', name:'Normal',            sub:'Standard vehicles',       icon:'car',  lanes:[7,8,9,10,11,12,13]},
+  {key:'vans',   name:'Vans',              sub:'Light commercial',        icon:'van',  lanes:[14,15]}
+];
+
+const STATUS = {
+  free:  {label:'Free',   icon:'check', verb:'is now FREE',        desc:'Ready for boarding',          next:'almost'},
+  almost:{label:'Almost', icon:'clock', verb:'is ALMOST FULL',     desc:'Wrap up — nearly full',       next:'busy'},
+  busy:  {label:'Busy',   icon:'stop',  verb:'is now BUSY',        desc:'Loading in progress',         next:'free'}
+};
+
+const STORE_KEY='stena.lanes.v1';
+const NOTIF_KEY='stena.notif.v1';
+const NAME_KEY='stena.name.v1';
+const SOUND_KEY='stena.sound.v1';
+
+/* ================= IDENTITY ================= */
+function makeName(){
+  const codes='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let s='';for(let i=0;i<2;i++)s+=codes[Math.floor(Math.random()*codes.length)];
+  return 'Marshal-'+s+Math.floor(Math.random()*9+1);
+}
+let DEVICE = localStorage.getItem(NAME_KEY) || (()=>{const n=makeName();localStorage.setItem(NAME_KEY,n);return n;})();
+let soundOn = localStorage.getItem(SOUND_KEY)!=='0';
+
+/* ================= STATE ================= */
+const ALL_LANES = GROUPS.flatMap(g=>g.lanes);
+const groupOfLane = id => GROUPS.find(g=>g.lanes.includes(id));
+
+function freshState(){
+  const s={};
+  ALL_LANES.forEach(id=>{ s[id]={status:'free', by:'—', at:Date.now()}; });
+  return s;
+}
+function loadState(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(STORE_KEY));
+    if(raw && typeof raw==='object'){
+      const s=freshState();
+      ALL_LANES.forEach(id=>{ if(raw[id]&&STATUS[raw[id].status]) s[id]=raw[id]; });
+      return s;
+    }
+  }catch(e){}
+  return freshState();
+}
+let state = loadState();
+let notifs = (()=>{try{return JSON.parse(localStorage.getItem(NOTIF_KEY))||[];}catch(e){return [];}})();
+let unread = 0;
+
+function persist(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function persistNotifs(){ localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs.slice(0,40))); }
+
+/* ================= SYNC LAYER =================
+   Two modes, chosen automatically:
+   • CLOUD  — if config.js has Supabase keys AND we're online: real-time
+     sync across every device (phones + monitor) via Supabase Postgres.
+   • LOCAL  — otherwise: BroadcastChannel + storage events sync across
+     tabs on this one device (used for offline testing / fallback). */
+const CLIENT_ID = (()=>{ let c=localStorage.getItem('stena.client.v1'); if(!c){ c='c'+Math.random().toString(36).slice(2,10); localStorage.setItem('stena.client.v1',c); } return c; })();
+
+function setSyncStatus(mode){
+  const dot=document.getElementById('syncDot'); if(!dot) return;
+  const map={
+    cloud:['#1DB954','Live · synced with all devices',true],
+    connecting:['#F5A623','Connecting…',false],
+    offline:['#E23B3B','Offline · changes not shared',false],
+    local:['#8aa0c4','On this device only',false]
+  };
+  const [c,t,pulse]=map[mode]||map.local;
+  dot.style.background=c; dot.title=t;
+  dot.style.animation = pulse ? 'pulse 2.2s infinite' : 'none';
+}
+
+const Sync = {
+  mode:'local', sb:null, channel:null, bc:null,
+  onRemote:()=>{},
+  async init(){
+    const cfg = window.STENA_CONFIG;
+    if(cfg && cfg.SUPABASE_URL && cfg.SUPABASE_URL.indexOf('YOUR-')===-1 && cfg.SUPABASE_ANON_KEY && window.supabase){
+      try{
+        this.sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+        this.mode='cloud';
+        setSyncStatus('connecting');
+        await this.loadInitial();
+        this.subscribe();
+        return;
+      }catch(e){ console.warn('Supabase unavailable — using local mode.', e); }
+    }
+    this.initLocal();
+  },
+  initLocal(){
+    this.mode='local'; setSyncStatus('local');
+    try{ this.bc=new BroadcastChannel('stena-lanes'); this.bc.onmessage=e=>this.onRemote(e.data); }catch(e){}
+    window.addEventListener('storage', e=>{ if(e.key===STORE_KEY && e.newValue) this.onRemote({type:'sync-pull'}); });
+  },
+  async loadInitial(){
+    const {data,error}=await this.sb.from('lanes').select('*');
+    if(error) throw error;
+    if(!data || !data.length){
+      const rows=ALL_LANES.map(id=>({id,status:'free',updated_by:'—',client_id:CLIENT_ID,updated_at:new Date().toISOString()}));
+      await this.sb.from('lanes').upsert(rows);
+    }else{
+      data.forEach(r=>{ if(state[r.id]) state[r.id]={status:STATUS[r.status]?r.status:'free', by:r.updated_by||'—', at:r.updated_at?new Date(r.updated_at).getTime():Date.now()}; });
+      persist();
+    }
+    renderLanes(); renderSummary();
+  },
+  subscribe(){
+    this.channel=this.sb.channel('lanes-rt')
+      .on('postgres_changes',{event:'*',schema:'public',table:'lanes'}, payload=>{
+        const r=payload.new; if(!r || r.client_id===CLIENT_ID) return; // skip our own echo
+        this.onRemote({type:'change', id:r.id, lane:{status:STATUS[r.status]?r.status:'free', by:r.updated_by||'—', at:r.updated_at?new Date(r.updated_at).getTime():Date.now()}});
+      })
+      .subscribe(status=>{
+        if(status==='SUBSCRIBED'){ setSyncStatus('cloud'); this.loadInitial(); }
+        else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ setSyncStatus('offline'); }
+      });
+  },
+  async pushLane(id,lane){
+    if(this.mode==='cloud'){
+      const {error}=await this.sb.from('lanes').upsert({id,status:lane.status,updated_by:lane.by,client_id:CLIENT_ID,updated_at:new Date(lane.at).toISOString()});
+      setSyncStatus(error?'offline':'cloud');
+    }else if(this.bc){ this.bc.postMessage({type:'change',id,lane}); }
+  },
+  async pushBulk(st){
+    if(this.mode==='cloud'){
+      const rows=ALL_LANES.map(id=>({id,status:st[id].status,updated_by:st[id].by,client_id:CLIENT_ID,updated_at:new Date(st[id].at).toISOString()}));
+      const {error}=await this.sb.from('lanes').upsert(rows);
+      setSyncStatus(error?'offline':'cloud');
+    }else if(this.bc){ this.bc.postMessage({type:'bulk',state:st}); }
+  }
+};
+
+Sync.onRemote = (msg)=>{
+  if(msg.type==='change'){
+    state[msg.id]=msg.lane; persist(); applyRemote(msg);
+  }else if(msg.type==='bulk'){
+    state=msg.state; persist(); renderLanes(); renderSummary();
+  }else if(msg.type==='sync-pull'){
+    state=loadState(); renderLanes(); renderSummary();
+  }
+};
+
+/* ================= SOUND ================= */
+let audioCtx=null;
+function beep(kind){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const now=audioCtx.currentTime;
+    const tones = kind==='free'?[660,880]: kind==='busy'?[440,330]:[620,620];
+    tones.forEach((f,i)=>{
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type='sine'; o.frequency.value=f;
+      o.connect(g); g.connect(audioCtx.destination);
+      const t=now+i*0.11;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.16,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+      o.start(t); o.stop(t+0.18);
+    });
+  }catch(e){}
+}
+
+/* ================= TIME ================= */
+function ago(ts){
+  const s=Math.max(0,Math.floor((Date.now()-ts)/1000));
+  if(s<5) return 'just now';
+  if(s<60) return s+'s ago';
+  const m=Math.floor(s/60); if(m<60) return m+'m ago';
+  const h=Math.floor(m/60); return h+'h ago';
+}
+
+/* ================= RENDER ================= */
+const board=document.getElementById('board');
+function buildBoard(){
+  board.innerHTML='';
+  GROUPS.forEach(g=>{
+    const sec=document.createElement('section');
+    sec.className='group';
+    sec.innerHTML=`
+      <div class="ghead">
+        <div class="gi">${ICONS[g.icon]}</div>
+        <div><div class="gname">${g.name}</div><div class="gsub">${g.sub}</div></div>
+        <div class="gcount" id="gc-${g.key}"></div>
+      </div>
+      <div class="lanes" id="lanes-${g.key}"></div>`;
+    board.appendChild(sec);
+    const wrap=sec.querySelector('#lanes-'+g.key);
+    g.lanes.forEach(id=>{
+      const el=document.createElement('div');
+      el.className='lane';
+      el.id='lane-'+id;
+      el.dataset.id=id;
+      el.innerHTML=`
+        <div class="licon">${ICONS[g.icon]}</div>
+        <div class="light"></div>
+        <div class="lnum">${id}</div>
+        <div class="lstat"></div>
+        <div class="lmeta"></div>`;
+      el.addEventListener('click',()=>cycleLane(id));
+      wrap.appendChild(el);
+    });
+  });
+  renderLanes(); renderSummary();
+}
+
+function renderLanes(){
+  ALL_LANES.forEach(id=>{
+    const el=document.getElementById('lane-'+id); if(!el) return;
+    const st=state[id]; const cfg=STATUS[st.status];
+    el.className='lane '+st.status;
+    el.querySelector('.lstat').textContent=cfg.label;
+    el.querySelector('.lmeta').textContent = st.by==='—' ? '' : ago(st.at);
+  });
+  GROUPS.forEach(g=>{
+    const free=g.lanes.filter(id=>state[id].status==='free').length;
+    const gc=document.getElementById('gc-'+g.key);
+    if(gc) gc.textContent = free+'/'+g.lanes.length+' free';
+  });
+}
+function renderSummary(){
+  let f=0,a=0,b=0;
+  ALL_LANES.forEach(id=>{const s=state[id].status; if(s==='free')f++;else if(s==='almost')a++;else b++;});
+  document.getElementById('cFree').textContent=f;
+  document.getElementById('cAlmost').textContent=a;
+  document.getElementById('cBusy').textContent=b;
+}
+
+/* ================= ACTIONS ================= */
+function setLane(id,status,{from,silent}={}){
+  const prev={...state[id]};
+  state[id]={status, by:DEVICE, at:Date.now()};
+  persist();
+  const el=document.getElementById('lane-'+id);
+  if(el){ el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),500); }
+  renderLanes(); renderSummary();
+  Sync.pushLane(id, state[id]);
+  logEvent(id, status, DEVICE, prev, true);
+  if(!silent) beep(status);
+}
+function cycleLane(id){
+  const next=STATUS[state[id].status].next;
+  setLane(id,next);
+}
+function applyRemote(msg){
+  const el=document.getElementById('lane-'+msg.id);
+  if(el){ el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),500); }
+  renderLanes(); renderSummary();
+  logEvent(msg.id, msg.lane.status, msg.lane.by, null, false);
+  beep(msg.lane.status);
+}
+
+/* ================= NOTIFICATIONS ================= */
+function laneLabel(id){ const g=groupOfLane(id); return `Lane ${id} · ${g?g.name.split(' ')[0]:''}`; }
+
+function logEvent(id,status,by,prev,mine){
+  const cfg=STATUS[status];
+  pushEvent({
+    id, status, by, mine,
+    title:`${laneLabel(id)} ${cfg.verb}`,
+    sub:`${cfg.desc} · by ${mine?'you':by}`,
+    prevStatus: prev?prev.status:null
+  });
+}
+function pushEvent(ev){
+  ev.at=Date.now();
+  notifs.unshift(ev);
+  notifs=notifs.slice(0,40);
+  persistNotifs();
+  if(!panelOpen){ unread++; updateBadge(); }
+  renderNotifs();
+  showToast(ev);
+}
+function updateBadge(){
+  const b=document.getElementById('bellBadge');
+  if(unread>0){ b.style.display='grid'; b.textContent=unread>9?'9+':unread; }
+  else b.style.display='none';
+}
+function renderNotifs(){
+  const list=document.getElementById('plist');
+  if(!notifs.length){ list.innerHTML='<div class="pempty">No activity yet.<br>Lane changes will appear here.</div>'; return; }
+  list.innerHTML=notifs.map(n=>`
+    <div class="nrow ${n.status}">
+      <div class="nico">${ICONS[STATUS[n.status].icon]}</div>
+      <div class="nb"><div class="nt">${n.title}</div><div class="ns">${n.sub} · ${ago(n.at)}</div></div>
+    </div>`).join('');
+}
+
+/* ================= TOASTS ================= */
+const toasts=document.getElementById('toasts');
+function showToast(ev){
+  const t=document.createElement('div');
+  t.className='toast '+ev.status;
+  const canUndo = ev.mine && ev.prevStatus;
+  t.innerHTML=`
+    <div class="tico">${ICONS[STATUS[ev.status].icon]}</div>
+    <div class="tbody"><div class="tt">${ev.title}</div><div class="ts">${ev.sub}</div></div>
+    ${canUndo?'<button class="tundo">Undo</button>':''}`;
+  toasts.appendChild(t);
+  if(canUndo){
+    t.querySelector('.tundo').addEventListener('click',()=>{
+      setLane(ev.id, ev.prevStatus, {silent:true});
+      dismiss(t);
+    });
+  }
+  const timer=setTimeout(()=>dismiss(t),5000);
+  t.addEventListener('click',e=>{ if(!e.target.closest('.tundo')){clearTimeout(timer);dismiss(t);} });
+  // keep at most 3 toasts
+  while(toasts.children.length>3) toasts.removeChild(toasts.firstChild);
+}
+function dismiss(t){ if(!t.parentNode)return; t.classList.add('leave'); setTimeout(()=>t.remove(),250); }
+
+/* ================= PANELS ================= */
+let panelOpen=false;
+const overlay=document.getElementById('overlay');
+const panel=document.getElementById('panel');
+const sheet=document.getElementById('sheet');
+function openPanel(){ panelOpen=true; unread=0; updateBadge(); renderNotifs(); overlay.classList.add('open'); panel.classList.add('open'); }
+function closePanel(){ panelOpen=false; panel.classList.remove('open'); if(!sheet.classList.contains('open'))overlay.classList.remove('open'); }
+function openSheet(){ overlay.classList.add('open'); sheet.classList.add('open'); refreshSheet(); }
+function closeSheet(){ sheet.classList.remove('open'); if(!panelOpen)overlay.classList.remove('open'); }
+
+document.getElementById('bellBtn').addEventListener('click',openPanel);
+document.getElementById('panelClose').addEventListener('click',closePanel);
+document.getElementById('menuBtn').addEventListener('click',openSheet);
+overlay.addEventListener('click',()=>{closePanel();closeSheet();});
+document.getElementById('clearNotif').addEventListener('click',()=>{ notifs=[];persistNotifs();renderNotifs(); });
+
+/* ================= SETTINGS ================= */
+function refreshSheet(){
+  document.getElementById('mNameVal').textContent=DEVICE;
+  document.getElementById('mSoundVal').textContent=soundOn?'On':'Off';
+  document.getElementById('deviceLabel').textContent=DEVICE;
+}
+document.getElementById('mRename').addEventListener('click',()=>{
+  const n=prompt('Name for this device (shown to others):',DEVICE);
+  if(n&&n.trim()){ DEVICE=n.trim().slice(0,20); localStorage.setItem(NAME_KEY,DEVICE); refreshSheet(); }
+});
+document.getElementById('mSound').addEventListener('click',()=>{
+  soundOn=!soundOn; localStorage.setItem(SOUND_KEY,soundOn?'1':'0'); refreshSheet(); if(soundOn)beep('almost');
+});
+document.getElementById('mAllFree').addEventListener('click',()=>bulkSet('free'));
+document.getElementById('mAllBusy').addEventListener('click',()=>bulkSet('busy'));
+function bulkSet(status){
+  if(!confirm('Set ALL 15 lanes to '+STATUS[status].label+'?'))return;
+  ALL_LANES.forEach(id=>{ state[id]={status,by:DEVICE,at:Date.now()}; });
+  persist(); renderLanes(); renderSummary();
+  Sync.pushBulk(state);
+  pushEvent({
+    id:0, status, by:DEVICE, mine:true,
+    title:`All 15 lanes → ${STATUS[status].label}`,
+    sub:`${STATUS[status].desc} · set by you`
+  });
+  beep(status); closeSheet();
+}
+
+/* ================= LIVE CLOCK REFRESH ================= */
+setInterval(()=>{ renderLanes(); if(panelOpen)renderNotifs(); },15000);
+
+/* ================= INIT ================= */
+refreshSheet();
+buildBoard();      // instant render from local cache
+renderNotifs();
+Sync.init();       // then connect to cloud (or local fallback) and reconcile
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Original marshal sheet photo — not part of the app
+IMG_*.jpg
+IMG_*.jpeg
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
