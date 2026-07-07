@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Stena Lanes" />
-<title>Stena Line — Lane Board</title>
+<title>Stena Line Lane Board</title>
 <style>
   :root{
     --navy:#003D7D;
@@ -19,6 +19,8 @@
     --almost-dark:#c47f10;
     --busy:#E23B3B;
     --busy-dark:#b62727;
+    --estrid:#0ea5a5;
+    --adventurer:#6d5cf5;
     --bg:#eef1f5;
     --card:#ffffff;
     --ink:#0e1726;
@@ -63,14 +65,26 @@
   .sync-dot{width:9px;height:9px;border-radius:50%;background:var(--free);box-shadow:0 0 0 0 rgba(29,185,84,.6);animation:pulse 2.2s infinite}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,185,84,.55)}70%{box-shadow:0 0 0 7px rgba(29,185,84,0)}100%{box-shadow:0 0 0 0 rgba(29,185,84,0)}}
 
+  /* ---------- Ferry + clock bar ---------- */
+  .topbar{display:flex;align-items:stretch;gap:8px;padding:8px 12px 0}
+  .clock{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:5px 13px;display:flex;flex-direction:column;justify-content:center;line-height:1.05;flex:none}
+  .clock .ctime{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .clock .cdate{font-size:9px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .ferry{flex:1;display:flex;align-items:center;gap:9px;border-radius:12px;padding:5px 13px;color:#fff;box-shadow:var(--shadow);min-width:0;transition:background .4s}
+  .ferry .fico{flex:none;display:grid;place-items:center}
+  .ferry .fico svg{width:24px;height:24px}
+  .ferry .fbody{min-width:0;line-height:1.12}
+  .ferry .flabel{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;opacity:.85}
+  .ferry .fname{font-size:16px;font-weight:800;letter-spacing:.3px}
+  .ferry .fnext{margin-left:auto;text-align:right;line-height:1.15;flex:none}
+  .ferry .fnext b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;display:block}
+  .ferry .fnext span{font-size:8.5px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.4px}
+  .ferry.estrid{background:linear-gradient(135deg,#0fb5b5,#0a7d8a)}
+  .ferry.adventurer{background:linear-gradient(135deg,#7568f7,#4b3fd0)}
+
   /* ---------- Summary strip ---------- */
-  .summary{
-    display:flex;gap:8px;padding:8px 12px 2px;
-  }
-  .stat{
-    flex:1;background:var(--card);border-radius:12px;padding:6px 6px;text-align:center;
-    box-shadow:var(--shadow);border:1px solid var(--line);
-  }
+  .summary{display:flex;gap:8px;padding:8px 12px 2px}
+  .stat{flex:1;background:var(--card);border-radius:12px;padding:6px 6px;text-align:center;box-shadow:var(--shadow);border:1px solid var(--line)}
   .stat b{display:block;font-size:20px;line-height:1;font-weight:800}
   .stat span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
   .stat.free b{color:var(--free-dark)}
@@ -97,7 +111,7 @@
   }
   .lane:active{transform:scale(.95)}
   .lane .lnum{font-size:23px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
-  .lane .licon{position:absolute;top:6px;left:7px;opacity:.85}
+  .lane .licon{position:absolute;top:6px;left:7px;opacity:.85;transition:opacity .15s}
   .lane .licon svg{width:14px;height:14px}
   .lane .light{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
   .lane .lstat{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;opacity:.95}
@@ -109,6 +123,16 @@
   @keyframes blink{50%{opacity:.45}}
   .lane.flash{animation:flash .5s}
   @keyframes flash{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:var(--shadow)}}
+  /* remove button (edit mode) */
+  .lane .lrm{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.4);border:1.5px solid #fff;display:none;place-items:center;z-index:2;cursor:pointer}
+  .lane .lrm svg{width:12px;height:12px;color:#fff}
+  body.editing .lane{cursor:default}
+  body.editing .lane .lrm{display:grid}
+  body.editing .lane .licon{opacity:.2}
+  /* add tile (edit mode) */
+  .lane.add{background:transparent;border:2px dashed var(--navy);color:var(--navy);box-shadow:none;opacity:.8}
+  .lane.add .plus svg{width:22px;height:22px}
+  .lane.add .addt{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
 
   /* ---------- Toasts ---------- */
   #toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 62px);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 12px}
@@ -122,6 +146,7 @@
   .toast.free{border-left-color:var(--free)}
   .toast.almost{border-left-color:var(--almost)}
   .toast.busy{border-left-color:var(--busy)}
+  .toast.info{border-left-color:var(--navy)}
   .toast.leave{animation:slideout .25s forwards}
   @keyframes slidein{from{transform:translateY(-16px);opacity:0}to{transform:translateY(0);opacity:1}}
   @keyframes slideout{to{transform:translateY(-16px);opacity:0}}
@@ -129,6 +154,7 @@
   .toast.free .tico{background:var(--free)}
   .toast.almost .tico{background:var(--almost)}
   .toast.busy .tico{background:var(--busy)}
+  .toast.info .tico{background:var(--navy)}
   .toast .tbody{flex:1;min-width:0;line-height:1.25}
   .toast .tt{font-weight:800;font-size:13.5px}
   .toast .ts{font-size:11.5px;color:var(--muted);font-weight:600}
@@ -153,10 +179,12 @@
   .nrow.free{border-left-color:var(--free)}
   .nrow.almost{border-left-color:var(--almost)}
   .nrow.busy{border-left-color:var(--busy)}
+  .nrow.info{border-left-color:var(--navy)}
   .nrow .nico{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;color:#fff}
   .nrow.free .nico{background:var(--free)}
   .nrow.almost .nico{background:var(--almost)}
   .nrow.busy .nico{background:var(--busy)}
+  .nrow.info .nico{background:var(--navy)}
   .nrow .nb{flex:1;min-width:0;line-height:1.3}
   .nrow .nt{font-weight:700;font-size:13px}
   .nrow .ns{font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
@@ -179,7 +207,36 @@
   .mrow.danger svg{color:var(--busy-dark)}
   .name-badge{background:#eef3fb;color:var(--navy);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:800}
 
-  .hint{text-align:center;color:var(--muted);font-size:11px;margin:16px 0 4px;font-weight:600}
+  /* ---------- Edit bar ---------- */
+  #editBar{position:fixed;left:0;right:0;bottom:0;z-index:75;background:var(--navy);color:#fff;display:none;align-items:center;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.28)}
+  body.editing #editBar{display:flex}
+  #editBar .ebtxt{flex:1;line-height:1.2}
+  #editBar .ebtxt b{font-size:13.5px;font-weight:800}
+  #editBar .ebtxt small{display:block;font-weight:600;opacity:.8;font-size:11px;margin-top:1px}
+  #editBar .ebdone{background:#fff;color:var(--navy);border:none;border-radius:10px;font-weight:800;padding:10px 20px;font-size:14px;cursor:pointer}
+  #editBar .ebdone:active{transform:scale(.95)}
+
+  /* ---------- Add-lane modal ---------- */
+  #addModal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(6,15,35,.45)}
+  #addModal.open{display:flex}
+  .amcard{background:#fff;border-radius:18px;width:100%;max-width:360px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:slidein .25s}
+  .amcard h3{margin:0 0 3px;font-size:16px}
+  .amcard p{margin:0;color:var(--muted);font-size:12px;font-weight:600}
+  .amlabel{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 2px 6px}
+  .gchips{display:flex;flex-wrap:wrap;gap:6px}
+  .gchip{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;background:#fff}
+  .gchip svg{width:15px;height:15px;color:var(--navy)}
+  .gchip.sel{border-color:var(--navy);background:#eef3fb;color:var(--navy)}
+  .amnum{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:22px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .amnum::-webkit-outer-spin-button,.amnum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .amnum:focus{outline:none;border-color:var(--navy)}
+  .ambtns{display:flex;gap:8px;margin-top:16px}
+  .ambtns button{flex:1;border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;border:none}
+  .ambtns button:active{transform:scale(.96)}
+  .amcancel{background:#f0f2f5;color:var(--ink)}
+  .amadd{background:var(--navy);color:#fff}
+
+  .hint{text-align:center;color:var(--muted);font-size:11px;margin:14px 0 4px;font-weight:600}
 </style>
 </head>
 <body>
@@ -203,6 +260,21 @@
     </div>
   </header>
 
+  <div class="topbar">
+    <div class="clock">
+      <div class="ctime" id="cTime">00:00:00</div>
+      <div class="cdate" id="cDate">&nbsp;</div>
+    </div>
+    <div class="ferry estrid" id="ferry">
+      <div class="fico" id="fIco"></div>
+      <div class="fbody">
+        <div class="flabel">Now sailing</div>
+        <div class="fname" id="fName">Estrid</div>
+      </div>
+      <div class="fnext"><b id="fNextTime">--:--</b><span>until</span></div>
+    </div>
+  </div>
+
   <div class="summary">
     <div class="stat free"><b id="cFree">0</b><span>Free</span></div>
     <div class="stat almost"><b id="cAlmost">0</b><span>Almost</span></div>
@@ -210,7 +282,7 @@
   </div>
 
   <main id="board"></main>
-  <div class="hint">Tap a lane to change its status · everyone sees it live</div>
+  <div class="hint" id="hint">Tap a lane to change its status · everyone sees it live</div>
 
   <div id="toasts"></div>
 
@@ -235,6 +307,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
       Rename this device <span class="mv name-badge" id="mNameVal">Marshal</span>
     </div>
+    <div class="mrow" id="mEdit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      Edit lanes (add / move / remove)
+    </div>
     <div class="mrow" id="mSound">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="soundIcon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       Sound <span class="mv" id="mSoundVal">On</span>
@@ -249,9 +325,31 @@
     </div>
   </aside>
 
+  <!-- Edit mode bar -->
+  <div id="editBar">
+    <div class="ebtxt"><b>Editing lanes</b><small>Tap + to add, × to remove. Adding an existing number moves it.</small></div>
+    <button class="ebdone" id="editDone">Done</button>
+  </div>
+
+  <!-- Add-lane modal -->
+  <div id="addModal">
+    <div class="amcard">
+      <h3>Add a lane</h3>
+      <p>Pick the row and type the lane number.</p>
+      <div class="amlabel">Row</div>
+      <div class="gchips" id="gchips"></div>
+      <div class="amlabel">Lane number</div>
+      <input class="amnum" id="amNum" type="number" inputmode="numeric" min="1" max="99" placeholder="e.g. 16" />
+      <div class="ambtns">
+        <button class="amcancel" id="amCancel">Cancel</button>
+        <button class="amadd" id="amAdd">Add lane</button>
+      </div>
+    </div>
+  </div>
+
 <!-- Supabase realtime client (loads when online; app falls back to local mode if absent) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<!-- Your project keys — edit config.js after creating the Supabase project -->
+<!-- Your project keys: edit config.js after creating the Supabase project -->
 <script src="config.js"></script>
 <script>
 /* ================= ICONS ================= */
@@ -261,12 +359,20 @@ const ICONS = {
   crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 4 4 6-8 6 8 4-4v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/><path d="M3 20h18"/></svg>',
   car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l1.5-4.5A2 2 0 0 1 8.4 6h7.2a2 2 0 0 1 1.9 1.5L19 12"/><path d="M3 12h18v4a1 1 0 0 1-1 1h-1"/><path d="M5 17H4a1 1 0 0 1-1-1v-4"/><path d="M8 17h8"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>',
   van:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a1 1 0 0 1 1-1h9v11H3Z"/><path d="M13 9h4.5l3 3.5V17h-7.5"/><path d="M3 17h1"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>',
+  ship:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
-  stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+  stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
 };
 
 /* ================= CONFIG ================= */
+/* GROUPS defines the 5 categories and the DEFAULT lane layout used to seed
+   a fresh board. After that, each lane's group lives in the synced data,
+   so lanes can be added, moved between rows, or removed at any time. */
 const GROUPS = [
   {key:'lift',   name:'Lift / Motorbikes', sub:'Accessible & 2-wheelers', icon:'lift', lanes:[1]},
   {key:'bus',    name:'Buses',             sub:'Coaches',                 icon:'bus',  lanes:[2]},
@@ -274,15 +380,20 @@ const GROUPS = [
   {key:'normal', name:'Normal',            sub:'Standard vehicles',       icon:'car',  lanes:[7,8,9,10,11,12,13]},
   {key:'vans',   name:'Vans',              sub:'Light commercial',        icon:'van',  lanes:[14,15]}
 ];
+const GROUP = k => GROUPS.find(g=>g.key===k) || GROUPS[3];
 
 const STATUS = {
-  free:  {label:'Free',   icon:'check', verb:'is now FREE',        desc:'Ready for boarding',          next:'almost'},
-  almost:{label:'Almost', icon:'clock', verb:'is ALMOST FULL',     desc:'Wrap up — nearly full',       next:'busy'},
-  busy:  {label:'Busy',   icon:'stop',  verb:'is now BUSY',        desc:'Loading in progress',         next:'free'}
+  free:  {label:'Free',   icon:'check', verb:'is now FREE',    desc:'Ready for boarding',    next:'almost'},
+  almost:{label:'Almost', icon:'clock', verb:'is ALMOST FULL', desc:'Nearly full, wrap up',  next:'busy'},
+  busy:  {label:'Busy',   icon:'stop',  verb:'is now BUSY',    desc:'Loading in progress',   next:'free'}
 };
 
-const STORE_KEY='stena.lanes.v1';
-const NOTIF_KEY='stena.notif.v1';
+/* Ferry schedule (local time): Estrid sails 10:15-16:30 and 22:15-04:30,
+   Adventurer sails the rest. Boundaries in minutes-past-midnight. */
+const FERRY_BOUNDS = [270, 615, 990, 1335]; // 04:30, 10:15, 16:30, 22:15
+
+const STORE_KEY='stena.lanes.v2';
+const NOTIF_KEY='stena.notif.v2';
 const NAME_KEY='stena.name.v1';
 const SOUND_KEY='stena.sound.v1';
 
@@ -295,52 +406,62 @@ function makeName(){
 let DEVICE = localStorage.getItem(NAME_KEY) || (()=>{const n=makeName();localStorage.setItem(NAME_KEY,n);return n;})();
 let soundOn = localStorage.getItem(SOUND_KEY)!=='0';
 
-/* ================= STATE ================= */
-const ALL_LANES = GROUPS.flatMap(g=>g.lanes);
-const groupOfLane = id => GROUPS.find(g=>g.lanes.includes(id));
-
-function freshState(){
-  const s={};
-  ALL_LANES.forEach(id=>{ s[id]={status:'free', by:'—', at:Date.now()}; });
-  return s;
+/* ================= LANE STATE =================
+   LANES: { [id]: { group, status, by, at } } */
+function defaultGroupOf(id){ id=+id; if(id===1)return 'lift'; if(id===2)return 'bus'; if(id>=3&&id<=6)return 'prem'; if(id>=7&&id<=13)return 'normal'; if(id>=14&&id<=15)return 'vans'; return 'normal'; }
+function normBy(b){ return (!b || b==='—' || b==='-') ? '' : b; }
+function defaultLanes(){
+  const L={}; GROUPS.forEach(g=>g.lanes.forEach(id=>{ L[id]={group:g.key,status:'free',by:'',at:Date.now()}; })); return L;
 }
-function loadState(){
+function loadLanes(){
   try{
     const raw=JSON.parse(localStorage.getItem(STORE_KEY));
-    if(raw && typeof raw==='object'){
-      const s=freshState();
-      ALL_LANES.forEach(id=>{ if(raw[id]&&STATUS[raw[id].status]) s[id]=raw[id]; });
-      return s;
+    if(raw && typeof raw==='object' && Object.keys(raw).length){
+      const L={};
+      Object.keys(raw).forEach(k=>{ const r=raw[k]; if(r&&STATUS[r.status]) L[k]={group:r.group||defaultGroupOf(k),status:r.status,by:normBy(r.by),at:r.at||Date.now()}; });
+      if(Object.keys(L).length) return L;
     }
   }catch(e){}
-  return freshState();
+  return defaultLanes();
 }
-let state = loadState();
+let LANES = loadLanes();
+const laneIds = ()=>Object.keys(LANES).map(Number).sort((a,b)=>a-b);
+const idsInGroup = key => laneIds().filter(id=>LANES[id].group===key);
+
 let notifs = (()=>{try{return JSON.parse(localStorage.getItem(NOTIF_KEY))||[];}catch(e){return [];}})();
 let unread = 0;
+let editing = false;
 
-function persist(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function persist(){ localStorage.setItem(STORE_KEY, JSON.stringify(LANES)); }
 function persistNotifs(){ localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs.slice(0,40))); }
 
 /* ================= SYNC LAYER =================
-   Two modes, chosen automatically:
-   • CLOUD  — if config.js has Supabase keys AND we're online: real-time
-     sync across every device (phones + monitor) via Supabase Postgres.
-   • LOCAL  — otherwise: BroadcastChannel + storage events sync across
-     tabs on this one device (used for offline testing / fallback). */
+   CLOUD (Supabase realtime across all devices) when config.js has keys and
+   we are online, otherwise LOCAL (BroadcastChannel across tabs on this
+   device). Handles lane status changes AND structural changes (add / move /
+   remove). A per-device client_id prevents a device echoing its own change. */
 const CLIENT_ID = (()=>{ let c=localStorage.getItem('stena.client.v1'); if(!c){ c='c'+Math.random().toString(36).slice(2,10); localStorage.setItem('stena.client.v1',c); } return c; })();
 
 function setSyncStatus(mode){
   const dot=document.getElementById('syncDot'); if(!dot) return;
   const map={
     cloud:['#1DB954','Live · synced with all devices',true],
-    connecting:['#F5A623','Connecting…',false],
+    connecting:['#F5A623','Connecting...',false],
     offline:['#E23B3B','Offline · changes not shared',false],
     local:['#8aa0c4','On this device only',false]
   };
   const [c,t,pulse]=map[mode]||map.local;
   dot.style.background=c; dot.title=t;
   dot.style.animation = pulse ? 'pulse 2.2s infinite' : 'none';
+}
+
+function rowToLane(r){
+  return {
+    group: r.group_key || defaultGroupOf(r.id),
+    status: STATUS[r.status] ? r.status : 'free',
+    by: normBy(r.updated_by),
+    at: r.updated_at ? new Date(r.updated_at).getTime() : Date.now()
+  };
 }
 
 const Sync = {
@@ -356,60 +477,86 @@ const Sync = {
         await this.loadInitial();
         this.subscribe();
         return;
-      }catch(e){ console.warn('Supabase unavailable — using local mode.', e); }
+      }catch(e){ console.warn('Supabase unavailable, using local mode.', e); }
     }
     this.initLocal();
   },
   initLocal(){
     this.mode='local'; setSyncStatus('local');
     try{ this.bc=new BroadcastChannel('stena-lanes'); this.bc.onmessage=e=>this.onRemote(e.data); }catch(e){}
-    window.addEventListener('storage', e=>{ if(e.key===STORE_KEY && e.newValue) this.onRemote({type:'sync-pull'}); });
+    window.addEventListener('storage', e=>{ if(e.key===STORE_KEY && e.newValue) this.onRemote({type:'pull'}); });
   },
   async loadInitial(){
     const {data,error}=await this.sb.from('lanes').select('*');
     if(error) throw error;
     if(!data || !data.length){
-      const rows=ALL_LANES.map(id=>({id,status:'free',updated_by:'—',client_id:CLIENT_ID,updated_at:new Date().toISOString()}));
-      await this.sb.from('lanes').upsert(rows);
+      const rows=[]; GROUPS.forEach(g=>g.lanes.forEach(id=>rows.push({id,status:'free',updated_by:'',client_id:CLIENT_ID,group_key:g.key,updated_at:new Date().toISOString()})));
+      await this._upsert(rows);
+      LANES=defaultLanes();
     }else{
-      data.forEach(r=>{ if(state[r.id]) state[r.id]={status:STATUS[r.status]?r.status:'free', by:r.updated_by||'—', at:r.updated_at?new Date(r.updated_at).getTime():Date.now()}; });
-      persist();
+      const L={}; data.forEach(r=>{ L[r.id]=rowToLane(r); }); LANES=L;
     }
-    renderLanes(); renderSummary();
+    persist(); buildBoard();
   },
   subscribe(){
     this.channel=this.sb.channel('lanes-rt')
       .on('postgres_changes',{event:'*',schema:'public',table:'lanes'}, payload=>{
+        if(payload.eventType==='DELETE'){ const o=payload.old; if(o && o.id!=null) this.onRemote({type:'remove', id:o.id}); return; }
         const r=payload.new; if(!r || r.client_id===CLIENT_ID) return; // skip our own echo
-        this.onRemote({type:'change', id:r.id, lane:{status:STATUS[r.status]?r.status:'free', by:r.updated_by||'—', at:r.updated_at?new Date(r.updated_at).getTime():Date.now()}});
+        this.onRemote({type:'change', id:r.id, lane:rowToLane(r)});
       })
       .subscribe(status=>{
         if(status==='SUBSCRIBED'){ setSyncStatus('cloud'); this.loadInitial(); }
         else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ setSyncStatus('offline'); }
       });
   },
+  async _upsert(rows){
+    let {error}=await this.sb.from('lanes').upsert(rows);
+    if(error && /group_key/i.test(error.message||'')){
+      // group_key column not migrated yet: retry without it so status still syncs
+      const stripped=rows.map(({group_key,...rest})=>rest);
+      ({error}=await this.sb.from('lanes').upsert(stripped));
+      if(!error) console.warn('group_key column missing. Run supabase-migration-groups.sql to sync lane add/move across devices.');
+    }
+    setSyncStatus(error?'offline':'cloud');
+    return error;
+  },
+  laneRow(id,lane){ return {id:+id,status:lane.status,updated_by:lane.by,client_id:CLIENT_ID,group_key:lane.group,updated_at:new Date(lane.at).toISOString()}; },
   async pushLane(id,lane){
-    if(this.mode==='cloud'){
-      const {error}=await this.sb.from('lanes').upsert({id,status:lane.status,updated_by:lane.by,client_id:CLIENT_ID,updated_at:new Date(lane.at).toISOString()});
-      setSyncStatus(error?'offline':'cloud');
-    }else if(this.bc){ this.bc.postMessage({type:'change',id,lane}); }
+    if(this.mode==='cloud'){ await this._upsert([this.laneRow(id,lane)]); }
+    else if(this.bc){ this.bc.postMessage({type:'change',id,lane}); }
   },
   async pushBulk(st){
-    if(this.mode==='cloud'){
-      const rows=ALL_LANES.map(id=>({id,status:st[id].status,updated_by:st[id].by,client_id:CLIENT_ID,updated_at:new Date(st[id].at).toISOString()}));
-      const {error}=await this.sb.from('lanes').upsert(rows);
-      setSyncStatus(error?'offline':'cloud');
-    }else if(this.bc){ this.bc.postMessage({type:'bulk',state:st}); }
+    if(this.mode==='cloud'){ await this._upsert(laneIds().map(id=>this.laneRow(id,st[id]))); }
+    else if(this.bc){ this.bc.postMessage({type:'bulk',state:st}); }
+  },
+  async pushRemove(id){
+    if(this.mode==='cloud'){ const {error}=await this.sb.from('lanes').delete().eq('id',+id); setSyncStatus(error?'offline':'cloud'); }
+    else if(this.bc){ this.bc.postMessage({type:'remove',id}); }
   }
 };
 
 Sync.onRemote = (msg)=>{
   if(msg.type==='change'){
-    state[msg.id]=msg.lane; persist(); applyRemote(msg);
+    const existed=!!LANES[msg.id];
+    const structural = !existed || LANES[msg.id].group!==msg.lane.group;
+    LANES[msg.id]=msg.lane; persist();
+    if(structural){
+      buildBoard();
+      const gname=GROUP(msg.lane.group).name;
+      pushEvent({tone:'info', iconKey: existed?'move':'plus',
+        title: existed?`Lane ${msg.id} moved to ${gname}`:`Lane ${msg.id} added to ${gname}`,
+        sub:'updated on another device', mine:false});
+      beep('free');
+    }else{
+      applyRemote(msg);
+    }
+  }else if(msg.type==='remove'){
+    applyRemoteRemove(msg.id);
   }else if(msg.type==='bulk'){
-    state=msg.state; persist(); renderLanes(); renderSummary();
-  }else if(msg.type==='sync-pull'){
-    state=loadState(); renderLanes(); renderSummary();
+    LANES=msg.state; persist(); buildBoard();
+  }else if(msg.type==='pull'){
+    LANES=loadLanes(); buildBoard();
   }
 };
 
@@ -433,14 +580,60 @@ function beep(kind){
     });
   }catch(e){}
 }
+function chime(){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const now=audioCtx.currentTime;
+    [523,659,784].forEach((f,i)=>{
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type='triangle'; o.frequency.value=f; o.connect(g); g.connect(audioCtx.destination);
+      const t=now+i*0.13;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.18,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+      o.start(t); o.stop(t+0.32);
+    });
+  }catch(e){}
+}
 
-/* ================= TIME ================= */
+/* ================= TIME + FERRY ================= */
 function ago(ts){
   const s=Math.max(0,Math.floor((Date.now()-ts)/1000));
   if(s<5) return 'just now';
   if(s<60) return s+'s ago';
   const m=Math.floor(s/60); if(m<60) return m+'m ago';
   const h=Math.floor(m/60); return h+'h ago';
+}
+const pad=n=>String(n).padStart(2,'0');
+function fmtMin(mins){ mins=((mins%1440)+1440)%1440; return pad(Math.floor(mins/60))+':'+pad(mins%60); }
+function currentFerry(d){
+  const m=d.getHours()*60+d.getMinutes();
+  const estrid = (m>=615 && m<990) || (m>=1335) || (m<270);
+  return estrid ? 'Estrid' : 'Adventurer';
+}
+function nextBoundary(d){
+  const m=d.getHours()*60+d.getMinutes();
+  const b=FERRY_BOUNDS.find(x=>x>m);
+  return b===undefined ? FERRY_BOUNDS[0] : b;
+}
+let lastFerry=null;
+const cTimeEl=document.getElementById('cTime'), cDateEl=document.getElementById('cDate');
+const ferryEl=document.getElementById('ferry'), fNameEl=document.getElementById('fName'), fNextEl=document.getElementById('fNextTime');
+document.getElementById('fIco').innerHTML=ICONS.ship;
+function tick(){
+  const now=new Date();
+  cTimeEl.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  cDateEl.textContent=now.toLocaleDateString(undefined,{weekday:'short',day:'2-digit',month:'short'});
+  const f=currentFerry(now);
+  ferryEl.className='ferry '+f.toLowerCase();
+  fNameEl.textContent=f;
+  fNextEl.textContent=fmtMin(nextBoundary(now));
+  if(lastFerry!==null && lastFerry!==f){
+    pushEvent({tone:'info', iconKey:'ship', title:`Now sailing: ${f}`, sub:`Ferry changed at ${pad(now.getHours())}:${pad(now.getMinutes())}`, mine:false});
+    chime();
+  }
+  lastFerry=f;
 }
 
 /* ================= RENDER ================= */
@@ -459,62 +652,68 @@ function buildBoard(){
       <div class="lanes" id="lanes-${g.key}"></div>`;
     board.appendChild(sec);
     const wrap=sec.querySelector('#lanes-'+g.key);
-    g.lanes.forEach(id=>{
+    idsInGroup(g.key).forEach(id=>{
       const el=document.createElement('div');
       el.className='lane';
       el.id='lane-'+id;
-      el.dataset.id=id;
       el.innerHTML=`
+        <div class="lrm" data-rm="${id}">${ICONS.x}</div>
         <div class="licon">${ICONS[g.icon]}</div>
         <div class="light"></div>
         <div class="lnum">${id}</div>
         <div class="lstat"></div>
         <div class="lmeta"></div>`;
-      el.addEventListener('click',()=>cycleLane(id));
+      el.addEventListener('click',()=>{ if(!editing) cycleLane(id); });
+      el.querySelector('.lrm').addEventListener('click',ev=>{ ev.stopPropagation(); removeLane(id); });
       wrap.appendChild(el);
     });
+    if(editing){
+      const add=document.createElement('div');
+      add.className='lane add';
+      add.innerHTML=`<div class="plus">${ICONS.plus}</div><div class="addt">Add lane</div>`;
+      add.addEventListener('click',()=>openAddModal(g.key));
+      wrap.appendChild(add);
+    }
   });
   renderLanes(); renderSummary();
 }
-
 function renderLanes(){
-  ALL_LANES.forEach(id=>{
+  laneIds().forEach(id=>{
     const el=document.getElementById('lane-'+id); if(!el) return;
-    const st=state[id]; const cfg=STATUS[st.status];
+    const st=LANES[id]; const cfg=STATUS[st.status];
     el.className='lane '+st.status;
     el.querySelector('.lstat').textContent=cfg.label;
-    el.querySelector('.lmeta').textContent = st.by==='—' ? '' : ago(st.at);
+    el.querySelector('.lmeta').textContent = st.by ? ago(st.at) : '';
   });
   GROUPS.forEach(g=>{
-    const free=g.lanes.filter(id=>state[id].status==='free').length;
+    const ids=idsInGroup(g.key);
+    const free=ids.filter(id=>LANES[id].status==='free').length;
     const gc=document.getElementById('gc-'+g.key);
-    if(gc) gc.textContent = free+'/'+g.lanes.length+' free';
+    if(gc) gc.textContent = ids.length ? (free+'/'+ids.length+' free') : 'empty';
   });
 }
 function renderSummary(){
   let f=0,a=0,b=0;
-  ALL_LANES.forEach(id=>{const s=state[id].status; if(s==='free')f++;else if(s==='almost')a++;else b++;});
+  laneIds().forEach(id=>{const s=LANES[id].status; if(s==='free')f++;else if(s==='almost')a++;else b++;});
   document.getElementById('cFree').textContent=f;
   document.getElementById('cAlmost').textContent=a;
   document.getElementById('cBusy').textContent=b;
 }
 
-/* ================= ACTIONS ================= */
-function setLane(id,status,{from,silent}={}){
-  const prev={...state[id]};
-  state[id]={status, by:DEVICE, at:Date.now()};
+/* ================= LANE ACTIONS ================= */
+function setLane(id,status,{silent}={}){
+  if(!LANES[id]) return;
+  const prev={...LANES[id]};
+  LANES[id]={group:prev.group, status, by:DEVICE, at:Date.now()};
   persist();
   const el=document.getElementById('lane-'+id);
   if(el){ el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),500); }
   renderLanes(); renderSummary();
-  Sync.pushLane(id, state[id]);
-  logEvent(id, status, DEVICE, prev, true);
+  Sync.pushLane(id, LANES[id]);
+  logEvent(id, status, DEVICE, prev.status, true);
   if(!silent) beep(status);
 }
-function cycleLane(id){
-  const next=STATUS[state[id].status].next;
-  setLane(id,next);
-}
+function cycleLane(id){ if(LANES[id]) setLane(id, STATUS[LANES[id].status].next); }
 function applyRemote(msg){
   const el=document.getElementById('lane-'+msg.id);
   if(el){ el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),500); }
@@ -522,17 +721,48 @@ function applyRemote(msg){
   logEvent(msg.id, msg.lane.status, msg.lane.by, null, false);
   beep(msg.lane.status);
 }
+function addLane(id, group){
+  id=parseInt(id,10);
+  if(!id || id<1 || id>99){ alert('Enter a lane number between 1 and 99.'); return false; }
+  const existed=!!LANES[id];
+  const lane={ group, status: existed?LANES[id].status:'free', by: existed?LANES[id].by:'', at:Date.now() };
+  LANES[id]=lane; persist(); buildBoard();
+  Sync.pushLane(id, lane);
+  const gname=GROUP(group).name;
+  pushEvent({tone:'info', iconKey: existed?'move':'plus',
+    title: existed?`Lane ${id} moved to ${gname}`:`Lane ${id} added to ${gname}`, sub:'by you', mine:true});
+  beep('free');
+  return true;
+}
+function removeLane(id){
+  if(!LANES[id]) return;
+  if(!confirm('Remove lane '+id+' from the board?')) return;
+  const gname=GROUP(LANES[id].group).name;
+  delete LANES[id]; persist(); buildBoard();
+  Sync.pushRemove(id);
+  pushEvent({tone:'info', iconKey:'trash', title:`Lane ${id} removed`, sub:`from ${gname} by you`, mine:true});
+  beep('busy');
+}
+function applyRemoteRemove(id){
+  if(!LANES[id]) return; // idempotent (also skips our own echo)
+  const gname=GROUP(LANES[id].group).name;
+  delete LANES[id]; persist(); buildBoard();
+  pushEvent({tone:'info', iconKey:'trash', title:`Lane ${id} removed`, sub:`from ${gname} on another device`, mine:false});
+  beep('busy');
+}
 
 /* ================= NOTIFICATIONS ================= */
-function laneLabel(id){ const g=groupOfLane(id); return `Lane ${id} · ${g?g.name.split(' ')[0]:''}`; }
+function laneLabel(id){ const g=LANES[id]?GROUP(LANES[id].group):null; return `Lane ${id} · ${g?g.name.split(' ')[0]:''}`.trim(); }
+function evTone(e){ return e.tone || e.status || 'info'; }
+function evIcon(e){ return ICONS[e.iconKey] || (STATUS[e.status]?ICONS[STATUS[e.status].icon]:ICONS.check); }
 
-function logEvent(id,status,by,prev,mine){
+function logEvent(id,status,by,prevStatus,mine){
   const cfg=STATUS[status];
   pushEvent({
-    id, status, by, mine,
+    id, status, by, mine, tone:status,
     title:`${laneLabel(id)} ${cfg.verb}`,
-    sub:`${cfg.desc} · by ${mine?'you':by}`,
-    prevStatus: prev?prev.status:null
+    sub:`${cfg.desc} · by ${mine?'you':(by||'someone')}`,
+    prevStatus: prevStatus||null
   });
 }
 function pushEvent(ev){
@@ -553,8 +783,8 @@ function renderNotifs(){
   const list=document.getElementById('plist');
   if(!notifs.length){ list.innerHTML='<div class="pempty">No activity yet.<br>Lane changes will appear here.</div>'; return; }
   list.innerHTML=notifs.map(n=>`
-    <div class="nrow ${n.status}">
-      <div class="nico">${ICONS[STATUS[n.status].icon]}</div>
+    <div class="nrow ${evTone(n)}">
+      <div class="nico">${evIcon(n)}</div>
       <div class="nb"><div class="nt">${n.title}</div><div class="ns">${n.sub} · ${ago(n.at)}</div></div>
     </div>`).join('');
 }
@@ -563,22 +793,18 @@ function renderNotifs(){
 const toasts=document.getElementById('toasts');
 function showToast(ev){
   const t=document.createElement('div');
-  t.className='toast '+ev.status;
+  t.className='toast '+evTone(ev);
   const canUndo = ev.mine && ev.prevStatus;
   t.innerHTML=`
-    <div class="tico">${ICONS[STATUS[ev.status].icon]}</div>
+    <div class="tico">${evIcon(ev)}</div>
     <div class="tbody"><div class="tt">${ev.title}</div><div class="ts">${ev.sub}</div></div>
     ${canUndo?'<button class="tundo">Undo</button>':''}`;
   toasts.appendChild(t);
   if(canUndo){
-    t.querySelector('.tundo').addEventListener('click',()=>{
-      setLane(ev.id, ev.prevStatus, {silent:true});
-      dismiss(t);
-    });
+    t.querySelector('.tundo').addEventListener('click',()=>{ setLane(ev.id, ev.prevStatus, {silent:true}); dismiss(t); });
   }
   const timer=setTimeout(()=>dismiss(t),5000);
   t.addEventListener('click',e=>{ if(!e.target.closest('.tundo')){clearTimeout(timer);dismiss(t);} });
-  // keep at most 3 toasts
   while(toasts.children.length>3) toasts.removeChild(toasts.firstChild);
 }
 function dismiss(t){ if(!t.parentNode)return; t.classList.add('leave'); setTimeout(()=>t.remove(),250); }
@@ -599,6 +825,33 @@ document.getElementById('menuBtn').addEventListener('click',openSheet);
 overlay.addEventListener('click',()=>{closePanel();closeSheet();});
 document.getElementById('clearNotif').addEventListener('click',()=>{ notifs=[];persistNotifs();renderNotifs(); });
 
+/* ================= EDIT MODE ================= */
+function setEdit(on){ editing=on; document.body.classList.toggle('editing',on); buildBoard(); }
+document.getElementById('mEdit').addEventListener('click',()=>{ closeSheet(); setEdit(true); });
+document.getElementById('editDone').addEventListener('click',()=>setEdit(false));
+
+/* Add-lane modal */
+const addModal=document.getElementById('addModal');
+const gchips=document.getElementById('gchips');
+const amNum=document.getElementById('amNum');
+let addGroup='normal';
+function openAddModal(preGroup){
+  addGroup=preGroup||'normal';
+  gchips.innerHTML=GROUPS.map(g=>`<div class="gchip${g.key===addGroup?' sel':''}" data-g="${g.key}">${ICONS[g.icon]}${g.name.split(' ')[0]}</div>`).join('');
+  gchips.querySelectorAll('.gchip').forEach(c=>c.addEventListener('click',()=>{
+    addGroup=c.dataset.g;
+    gchips.querySelectorAll('.gchip').forEach(x=>x.classList.toggle('sel',x.dataset.g===addGroup));
+  }));
+  amNum.value='';
+  addModal.classList.add('open');
+  setTimeout(()=>amNum.focus(),50);
+}
+function closeAddModal(){ addModal.classList.remove('open'); }
+document.getElementById('amCancel').addEventListener('click',closeAddModal);
+document.getElementById('amAdd').addEventListener('click',()=>{ if(addLane(amNum.value, addGroup)) closeAddModal(); });
+amNum.addEventListener('keydown',e=>{ if(e.key==='Enter'){ if(addLane(amNum.value, addGroup)) closeAddModal(); } });
+addModal.addEventListener('click',e=>{ if(e.target===addModal) closeAddModal(); });
+
 /* ================= SETTINGS ================= */
 function refreshSheet(){
   document.getElementById('mNameVal').textContent=DEVICE;
@@ -615,26 +868,26 @@ document.getElementById('mSound').addEventListener('click',()=>{
 document.getElementById('mAllFree').addEventListener('click',()=>bulkSet('free'));
 document.getElementById('mAllBusy').addEventListener('click',()=>bulkSet('busy'));
 function bulkSet(status){
-  if(!confirm('Set ALL 15 lanes to '+STATUS[status].label+'?'))return;
-  ALL_LANES.forEach(id=>{ state[id]={status,by:DEVICE,at:Date.now()}; });
+  const n=laneIds().length;
+  if(!confirm('Set ALL '+n+' lanes to '+STATUS[status].label+'?'))return;
+  laneIds().forEach(id=>{ LANES[id]={group:LANES[id].group,status,by:DEVICE,at:Date.now()}; });
   persist(); renderLanes(); renderSummary();
-  Sync.pushBulk(state);
-  pushEvent({
-    id:0, status, by:DEVICE, mine:true,
-    title:`All 15 lanes → ${STATUS[status].label}`,
-    sub:`${STATUS[status].desc} · set by you`
-  });
+  Sync.pushBulk(LANES);
+  pushEvent({ tone:status, status, by:DEVICE, mine:true,
+    title:`All ${n} lanes → ${STATUS[status].label}`, sub:`${STATUS[status].desc} · set by you` });
   beep(status); closeSheet();
 }
 
-/* ================= LIVE CLOCK REFRESH ================= */
+/* ================= INTERVALS ================= */
+setInterval(tick,1000);
 setInterval(()=>{ renderLanes(); if(panelOpen)renderNotifs(); },15000);
 
 /* ================= INIT ================= */
 refreshSheet();
 buildBoard();      // instant render from local cache
 renderNotifs();
-Sync.init();       // then connect to cloud (or local fallback) and reconcile
+tick();            // clock + ferry
+Sync.init();       // connect to cloud (or local fallback) and reconcile
 </script>
 </body>
 </html>

@@ -21,6 +21,12 @@ Built as a single static page (plain HTML/CSS/JS), synced live through Supabase.
 - One-screen mobile layout, big colour-coded tap targets
 - Three states (Free / Almost / Busy), tap a lane to cycle
 - Live counts + per-lane "who changed it, when"
+- **Ferry + live clock bar**: shows the current time and which ship is sailing.
+  Estrid sails 10:15-16:30 and 22:15-04:30, Adventurer the rest of the time,
+  with a "until HH:MM" countdown and an auto-alert when the ferry switches.
+- **Editable lanes**: an Edit mode lets you add a lane to any row, move a lane
+  between rows (adding an existing number moves it), or remove one. Lane numbers
+  are not fixed, so a lane like motorbikes can live on lane 7. All changes sync.
 - Notifications bell with history panel + 5-second toasts (with **Undo**)
 - Beep on every change (mutable)
 - Rename each device, "set all Free / Busy" for start & end of a sailing
@@ -33,6 +39,9 @@ Built as a single static page (plain HTML/CSS/JS), synced live through Supabase.
 1. Create a free project at <https://supabase.com>.
 2. In the dashboard: **SQL Editor → New query**, paste the contents of
    [`supabase-setup.sql`](supabase-setup.sql), and click **Run**.
+   - Already set the board up before lanes were editable? Run
+     [`supabase-migration-groups.sql`](supabase-migration-groups.sql) instead
+     to add the lane-group column and delete permission.
 3. Go to **Project Settings → API** and copy the **Project URL** and the
    **anon public** key.
 4. Paste both into [`config.js`](config.js).
